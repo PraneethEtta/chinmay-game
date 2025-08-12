@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dino Game</title>
+    <style>
+        body { margin: 0; background: #f4f4f4; overflow: hidden; }
+        canvas { display: block; margin: 0 auto; background: #fff; }
+    </style>
+</head>
+<body>
+<canvas id="gameCanvas" width="800" height="300"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Game Variables
+let gravity = 0.6;
+let isJumping = false, isCrouching = false, isFlipping = false;
+let speed = 6;
+let score = 0;
+
+// Dino
+let dino = {
+    x: 50, y: 220, width: 40, height: 40, 
+    dy: 0, jumpStrength: -12, crouchHeight: 20
+};
+
+// Obstacles
+let obstacles = [];
+let obstacleSpawnTimer = 0;
+
+// Handle Key Presses
+document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && !isJumping) jump();
+    if (e.code === 'ArrowUp') crouch(true);
+    if (e.code === 'ArrowDown') increaseSpeed();
+    if (e.code === 'ArrowRight') flipAndJump();
+});
+document.addEventListener('keyup', e => {
+    if (e.code === 'ArrowUp') crouch(false);
+});
+
+// Jump
+function jump() {
+    isJumping = true;
+    dino.dy = dino.jumpStrength;
+}
+
+// Crouch
+function crouch(state) {
+    isCrouching = state;
+    if (state) {
+        dino.height = dino.crouchHeight;
+        dino.y = 240;
+    } else {
+        dino.height = 40;
+        dino.y = 220;
+    }
+}
+
+// Increase Speed
+function increaseSpeed() {
+    speed += 1;
+}
+
+// Flip & Jump
+function flipAndJump() {
+    isFlipping = true;
+    jump();
+    setTimeout(() => { isFlipping = false; }, 500);
+}
+
+// Spawn Obstacles
+function spawnObstacle() {
+    let size = Math.random() * 20 + 20;
+    obstacles.push({ x: canvas.width, y: 260 - size, width: size, height: size });
+}
+
+// Draw Dino
+function drawDino() {
+    ctx.fillStyle = isFlipping ? "red" : "black"; // Flipping changes color
+    ctx.fillRect(dino.x, dino.y, dino.width, dino.height);
+}
+
+// Draw Obstacles
+function drawObstacles() {
+    ctx.fillStyle = "green";
+    obstacles.forEach(o => {
+        ctx.fillRect(o.x, o.y, o.width, o.height);
+    });
+}
+
+// Update
+function update() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Dino physics
+    dino.y += dino.dy;
+    dino.dy += gravity;
+    if (dino.y >= 220 && !isCrouching) {
+        dino.y = 220;
+        dino.dy = 0;
+        isJumping = false;
+    } else if (isCrouching && dino.y >= 240) {
+        dino.y = 240;
+        dino.dy = 0;
+        isJumping = false;
+    }
+
+    // Obstacles
+    obstacleSpawnTimer--;
+    if (obstacleSpawnTimer <= 0) {
+        spawnObstacle();
+        obstacleSpawnTimer = Math.random() * 50 + 80;
+    }
+    obstacles.forEach(o => o.x -= speed);
+
+    // Collision detection
+    obstacles.forEach(o => {
+        if (dino.x < o.x + o.width &&
+            dino.x + dino.width > o.x &&
+            dino.y < o.y + o.height &&
+            dino.y + dino.height > o.y) {
+            alert("Game Over! Score: " + score);
+            document.location.reload();
+        }
+    });
+
+    // Remove passed obstacles & update score
+    obstacles = obstacles.filter(o => {
+        if (o.x + o.width > 0) return true;
+        score++;
+        return false;
+    });
+
+    // Draw
+    drawDino();
+    drawObstacles();
+
+    // Score
+    ctx.fillStyle = "black";
+    ctx.font = "20px Arial";
+    ctx.fillText("Score: " + score, 10, 20);
+
+    requestAnimationFrame(update);
+}
+
+// Start Game
+update();
+
+</script>
+</body>
+</html>
